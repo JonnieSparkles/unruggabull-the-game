@@ -1,0 +1,16 @@
+import drawHelicopterBackground from './background.js';
+import pilotBoss from './boss.js';
+
+export default {
+  key: 'helicopter',
+  name: 'HIGH ALTITUDE HUSTLE',
+  background: drawHelicopterBackground,
+  boss: pilotBoss,
+  music: 'assets/audio/bgm/rugco_alley_theme.mp3',
+  floorY: 490,
+  wrapHorizontal: true,
+  helicopterMode: true,
+  bossTriggerDifficulty: 6,
+  phaseChangeKillCount: 15,
+  platforms: []
+};

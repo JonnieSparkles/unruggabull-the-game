@@ -28,6 +28,23 @@ export function generatePlatforms() {
  */
 export function handlePhysics(player, platforms, canvas) {
   const levelConfig = levels[getCurrentLevelKey()];
+
+  if (levelConfig.helicopterMode) {
+    player.x += player.vx;
+    player.feetY += player.vy;
+    player.y = player.feetY - player.height;
+    // Vertical clamp: keep helicopter on screen
+    if (player.feetY < player.height) { player.feetY = player.height; player.vy = 0; }
+    if (player.feetY > canvas.height) { player.feetY = canvas.height; player.vy = 0; }
+    player.y = player.feetY - player.height;
+    player.grounded = false;
+    // Horizontal wrap
+    if (player.x + player.width < 0) player.x = canvas.width;
+    else if (player.x > canvas.width) player.x = -player.width;
+    player.frame = player.vx !== 0 ? (player.frame + 1) % 40 : 0;
+    return;
+  }
+
   // gravity and movement
   player.vy += GRAVITY;
   player.x += player.vx;

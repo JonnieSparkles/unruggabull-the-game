@@ -10,16 +10,32 @@ import * as state from './state.js';
 import { bgMusic, garageDoorSound, garageDoorCloseSound } from './sound.js';
 import levels from './levels/index.js';
 import { getCurrentLevelKey } from './state.js';
-import rugfatherBoss, { checkBossBulletCollision } from './levels/rugcoAlley/rugfather.js';
 import { setBossShockedStartTime, getBossShockedStartTime, setAutoRunLeft, getAutoRunLeft, getBossBattleStarted } from './state.js';
 import { FLASH_DURATION } from './constants/timing.js';
 import { BOSS_HOLD_DURATION, BLINK_OUT_DURATION } from './levels/rugcoAlley/rugfatherConstants.js';
 import { GAME_STATES } from './constants/gameStates.js';
-import { startBossIntro, updateBossIntro, launchRugfatherDefeatScene, updateRugfatherDefeatScene } from './levels/rugcoAlley/rugfatherOrchestrator.js';
+import { startBossIntro as startIntroRugco, updateBossIntro as updateIntroRugco, launchRugfatherDefeatScene, updateRugfatherDefeatScene } from './levels/rugcoAlley/rugfatherOrchestrator.js';
+import { startBossIntro as startIntroHeli, updateBossIntro as updateIntroHeli, launchDefeatScene as launchDefeatHeli, updateDefeatScene as updateDefeatHeli } from './levels/helicopter/bossOrchestrator.js';
+import { updateHelicopterInput } from './player.js';
 import { clearEntities } from './utils/sceneUtils.js';
 import { BLASTER_RECHARGE_INTERVAL, BLASTER_EMPTY_FLASH_DURATION } from './constants/blaster.js';
 import { blasterEmptySound, flawlessVictorySound } from './sound.js';
 import { PLAYER_START_HEALTH } from './constants/player.js';
+
+const orchestrators = {
+  rugcoAlley: {
+    startIntro: startIntroRugco,
+    updateIntro: updateIntroRugco,
+    launchDefeat: launchRugfatherDefeatScene,
+    updateDefeat: updateRugfatherDefeatScene
+  },
+  helicopter: {
+    startIntro: startIntroHeli,
+    updateIntro: updateIntroHeli,
+    launchDefeat: launchDefeatHeli,
+    updateDefeat: updateDefeatHeli
+  }
+};
 
 /**
  * Perform one update cycle: input, physics, firing, bullet & enemy updates, and collision checks.
@@ -34,18 +50,19 @@ export function updateGame(bullets, canvas) {
   // Defeat scene override: if boss is dying, run defeat timeline only
   const bossEntity = state.getCurrentBoss && state.getCurrentBoss();
   if (bossEntity && bossEntity.dying) {
+    const orch = orchestrators[getCurrentLevelKey()];
     if (!updateGame._defeatSceneStarted) {
-      launchRugfatherDefeatScene();
+      orch.launchDefeat();
       state.setGameStopTime(now);
       updateGame._defeatSceneStarted = true;
     }
-    updateRugfatherDefeatScene(now);
+    orch.updateDefeat(now);
     return;
   }
   const levelConfig = levels[getCurrentLevelKey()];
   // If the boss intro timeline is running, advance it and skip normal updates
   if (state.getBossTriggered() && !getBossBattleStarted()) {
-    updateBossIntro(now);
+    orchestrators[getCurrentLevelKey()].updateIntro(now);
     return;
   }
   if (state.gameState === 'dying') {
@@ -100,7 +117,7 @@ export function updateGame(bullets, canvas) {
     state.setBossHold(true);
     state.setBossTriggered(true);
     // Start the boss intro timeline
-    startBossIntro();
+    orchestrators[getCurrentLevelKey()].startIntro();
     state.setBossHoldStartTime(now);
     // Stop music immediately
     bgMusic.pause();
@@ -249,7 +266,11 @@ export function updateGame(bullets, canvas) {
     return;
   }
   // Battle has started: allow player control and boss update
-  updatePlayerInput();
+  if (levelConfig.helicopterMode) {
+    updateHelicopterInput();
+  } else {
+    updatePlayerInput();
+  }
   handlePhysics(player, platforms, canvas);
   // Player firing uses projectiles manager with blaster energy
   if ((keys['f'] || keys['F'] || keys['j'] || keys['J'] || keys['Enter']) && !player.firing) {
@@ -297,6 +318,10 @@ export function updateGame(bullets, canvas) {
         player.sprite = 'idle';
       }
     }
+  }
+  // In helicopter mode, override sprite to helicopter states
+  if (levelConfig.helicopterMode && player.health > 0) {
+    player.sprite = player.firing ? 'helicopterFire' : 'helicopterIdle';
   }
   updateProjectiles(canvas.width);
   // Make boss carpet projectiles shoot-downable by player bullets
@@ -364,7 +389,7 @@ export function updateGame(bullets, canvas) {
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const bullet = projectiles[i];
         const isBossProjectile = bullet.type === 'boss';
-        if (!isBossProjectile && checkBossBulletCollision(bullet)) {
+        if (!isBossProjectile && boss.checkBulletCollision(bullet)) {
           boss.hit(1);
           projectiles.splice(i, 1);
         }

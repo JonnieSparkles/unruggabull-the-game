@@ -1,0 +1,10 @@
+export const MAX_HP = 45;
+export const NUM_PHASES = 3;
+export const PHASE_ATTACK_COOLDOWNS = { 1: 1800, 2: 1100, 3: 550 };
+export const PHASE1_MOVE_AMPLITUDE = 100;
+export const PHASE1_MOVE_PERIOD = 2500;
+export const PHASE1_JUMP_HEIGHT = 50;
+export const PHASE1_JUMP_PERIOD = 4000;
+export const BOSS_WIDTH = 256;
+export const BOSS_HEIGHT = 256;
+export const BLINK_OUT_DURATION = 800;

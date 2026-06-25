@@ -101,7 +101,7 @@ export function renderGame(ctx, canvas, bullets, player, restartButton, isRestar
   }
 
   if (state.gameState === 'controls') {
-    showControlsScreen(ctx, canvas);
+    showControlsScreen(ctx, canvas, getCurrentLevelKey());
     shouldReturn = true;
   } else {
     // HUD
@@ -197,15 +197,17 @@ export function renderGame(ctx, canvas, bullets, player, restartButton, isRestar
         frameData = { frame: spriteInfo.frame || 0, mirror: false };
       }
       const offsetY = spriteInfo.offsetY || 0;
+      const drawWidth = spriteInfo.drawWidth || frameWidth;
+      const drawHeight = spriteInfo.drawHeight || frameHeight;
 
-      let srcY = 0;
+      let srcY = spriteInfo.srcRow !== undefined ? spriteInfo.srcRow * frameHeight : 0;
       let srcH = frameHeight;
-      let destY = player.feetY - frameHeight + offsetY;
+      let destY = player.feetY - drawHeight + offsetY;
       if (spriteState === 'crouch') {
         // Crop from the bottom of the crouch sprite so feet align
         srcY = img.height - frameHeight;
         srcH = frameHeight;
-        destY = player.feetY - frameHeight + offsetY;
+        destY = player.feetY - drawHeight + offsetY;
       }
 
       // Draw shadow ellipse before drawing the player sprite, but only if grounded
@@ -238,7 +240,7 @@ export function renderGame(ctx, canvas, bullets, player, restartButton, isRestar
       ctx.globalAlpha = alpha;
       // Support scale for defeat scene
       const scale = player.scale !== undefined ? player.scale : 1.0;
-      ctx.translate(player.x + (frameWidth * (1 - scale)) / 2, destY + (frameHeight * (1 - scale)) / 2);
+      ctx.translate(player.x + (drawWidth * (1 - scale)) / 2, destY + (drawHeight * (1 - scale)) / 2);
       ctx.scale(scale, scale);
       // Special case: dead sprite is always unmirrored and uses full width
       if (spriteState === 'dead') {
@@ -248,21 +250,23 @@ export function renderGame(ctx, canvas, bullets, player, restartButton, isRestar
           0, 0, frameWidth, frameHeight
         );
       } else {
-        // Mirror if frameData.mirror is true, or if player is facing left and not in walkForward (back view)
-        const shouldMirror = frameData.mirror || (player.facing < 0 && spriteState !== 'walkForward');
+        // invertFacing sprites (e.g. helicopter faces left in sheet) flip the mirror logic
+        const shouldMirror = spriteInfo.invertFacing
+          ? (frameData.mirror || player.facing > 0)
+          : (frameData.mirror || (player.facing < 0 && spriteState !== 'walkForward'));
         if (shouldMirror) {
-          ctx.translate(frameWidth, 0);
+          ctx.translate(drawWidth, 0);
           ctx.scale(-1, 1);
           ctx.drawImage(
             img,
             frameData.frame * frameWidth, srcY, frameWidth, srcH,
-            0, 0, frameWidth, frameHeight
+            0, 0, drawWidth, drawHeight
           );
         } else {
           ctx.drawImage(
             img,
             frameData.frame * frameWidth, srcY, frameWidth, srcH,
-            0, 0, frameWidth, frameHeight
+            0, 0, drawWidth, drawHeight
           );
         }
       }
@@ -355,7 +359,8 @@ export function renderGame(ctx, canvas, bullets, player, restartButton, isRestar
       ctx.globalAlpha = 1.0;
       ctx.restore();
 
-      drawCongrats(ctx, canvas);
+      const currentLevelKey = getCurrentLevelKey();
+      drawCongrats(ctx, canvas, currentLevelKey);
       // Draw health percentage and elapsed time
       ctx.save();
       ctx.font = 'bold 28px Arial';
@@ -370,22 +375,34 @@ export function renderGame(ctx, canvas, bullets, player, restartButton, isRestar
       ctx.fillText(`Time: ${elapsedSec}s`, canvas.width / 2, canvas.height / 2);
       ctx.restore();
 
-      // Center the restart button
-      restartButton.x = Math.round(canvas.width / 2 - restartButton.width / 2);
-      restartButton.y = Math.round(canvas.height / 2 + 20);
-
-      // --- Fix: update isRestartHover based on current mouse position ---
-      if (typeof window !== 'undefined' && window._lastMousePos) {
-        const { x: mx, y: my } = window._lastMousePos;
-        const over = (
-          mx >= restartButton.x && mx <= restartButton.x + restartButton.width &&
-          my >= restartButton.y && my <= restartButton.y + restartButton.height
-        );
-        if (typeof window.isRestartHover !== 'undefined') {
-          window.isRestartHover = over;
+      if (currentLevelKey === 'rugcoAlley') {
+        // Show both Restart and Next Level buttons side by side
+        const gap = 20;
+        const totalW = restartButton.width * 2 + gap;
+        restartButton.x = Math.round(canvas.width / 2 - totalW / 2);
+        restartButton.y = Math.round(canvas.height / 2 + 20);
+        const nlBtn = window._nextLevelButton || { x: 0, y: 0, width: 200, height: 60 };
+        nlBtn.x = restartButton.x + restartButton.width + gap;
+        nlBtn.y = restartButton.y;
+        drawRestartButton(ctx, canvas, restartButton,
+          typeof window.isRestartHover !== 'undefined' ? window.isRestartHover : isRestartHover, 'Restart');
+        drawRestartButton(ctx, canvas, nlBtn, !!window._isNextLevelHover, 'Next Level');
+      } else {
+        // Just show Restart
+        restartButton.x = Math.round(canvas.width / 2 - restartButton.width / 2);
+        restartButton.y = Math.round(canvas.height / 2 + 20);
+        // --- Fix: update isRestartHover based on current mouse position ---
+        if (typeof window !== 'undefined' && window._lastMousePos) {
+          const { x: mx, y: my } = window._lastMousePos;
+          const over = (
+            mx >= restartButton.x && mx <= restartButton.x + restartButton.width &&
+            my >= restartButton.y && my <= restartButton.y + restartButton.height
+          );
+          if (typeof window.isRestartHover !== 'undefined') window.isRestartHover = over;
         }
+        drawRestartButton(ctx, canvas, restartButton,
+          typeof window.isRestartHover !== 'undefined' ? window.isRestartHover : isRestartHover);
       }
-      drawRestartButton(ctx, canvas, restartButton, typeof window.isRestartHover !== 'undefined' ? window.isRestartHover : isRestartHover);
       return;
     }
 

@@ -1,4 +1,4 @@
-import { deadSprite, playerMasterSprite } from './assets.js';
+import { deadSprite, playerMasterSprite, helicopterSprite } from './assets.js';
 
 // Map of logical player states to their sprite sheets and animation settings
 export const PLAYER_SPRITES = {
@@ -33,5 +33,18 @@ export const PLAYER_SPRITES = {
   lookForward:        { image: playerMasterSprite,        animated: false, frame: 13, offsetY: 0, frameWidth: 64, frameHeight: 96 },
   dead:        { image: deadSprite,        animated: false, frame: 0, offsetY: 0, frameWidth: 128, frameHeight: 96 },
   fire:        { image: playerMasterSprite,    animated: false, frame: 3, offsetY: 0, frameWidth: 64, frameHeight: 96 },
-  crouchFire:        { image: playerMasterSprite,    animated: false, frame: 8, offsetY: 0, frameWidth: 64, frameHeight: 96 }
+  crouchFire:  { image: playerMasterSprite,    animated: false, frame: 8, offsetY: 0, frameWidth: 64, frameHeight: 96 },
+  // Helicopter player sprites (row 0 = idle rotor spin, row 1 = attack/fire)
+  helicopterIdle: {
+    image: helicopterSprite, animated: true,
+    frameSequence: [0, 1, 2, 3], frameDuration: 120,
+    frameWidth: 443, frameHeight: 443, drawWidth: 180, drawHeight: 180,
+    srcRow: 0, invertFacing: true
+  },
+  helicopterFire: {
+    image: helicopterSprite, animated: true,
+    frameSequence: [0, 1, 2, 3], frameDuration: 80,
+    frameWidth: 443, frameHeight: 443, drawWidth: 180, drawHeight: 180,
+    srcRow: 1, invertFacing: true
+  }
 }; 

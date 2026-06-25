@@ -466,6 +466,7 @@ const rugfatherBoss = {
   setOpacity,
   setScale,
   setEntering,
+  checkBulletCollision: checkBossBulletCollision,
   // Expose internal dying state for external checks
   get dying() {
     return state.dying;

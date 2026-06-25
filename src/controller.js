@@ -129,6 +129,17 @@ export function resetGame(canvas, bullets) {
     blasterLastRechargeTime: performance.now(),
     blasterEmptyFlashEndTime: 0
   });
+
+  // Helicopter mode: override size, position, and starting sprite
+  if (levelConfig.helicopterMode) {
+    const HW = 180, HH = 180;
+    player.width = HW;
+    player.height = HH;
+    player.feetY = Math.round(canvas.height / 2 + HH / 2);
+    player.y = player.feetY - HH;
+    player.grounded = false;
+    player.sprite = 'helicopterIdle';
+  }
 }
 
 /**
@@ -229,6 +240,16 @@ export function restartBossBattle(canvas, ctx, bullets, restartButton, isRestart
   player.blasterMaxEnergy = BLASTER_MAX_ENERGY;
   player.blasterLastRechargeTime = performance.now();
   player.blasterEmptyFlashEndTime = 0;
+
+  // Restore helicopter player dimensions if needed
+  if (levelConfig.helicopterMode) {
+    player.width = 180;
+    player.height = 180;
+    player.feetY = Math.round(canvas.height / 2 + 90);
+    player.y = player.feetY - 180;
+    player.grounded = false;
+    player.sprite = 'helicopterIdle';
+  }
 
   // Reset boss state
   const boss = levels[getCurrentLevelKey()].boss;

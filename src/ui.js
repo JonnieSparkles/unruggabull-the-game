@@ -5,13 +5,12 @@ const congratsImage = new Image();
 congratsImage.src = 'assets/sprites/levels/rugcoAlley/congrats-rugcoAlley.png';
 
 /**
- * Draw the controls intro screen.
+ * Draw the controls intro screen. Pass levelKey to show level-specific controls.
  */
-export function showControlsScreen(ctx, canvas) {
+export function showControlsScreen(ctx, canvas, levelKey) {
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.85)';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  // Responsive font sizes
   const titleFont = canvas.width > 900 ? 'bold 56px Arial' : 'bold 40px Arial';
   const textFont = canvas.width > 900 ? '32px Arial' : '24px Arial';
   ctx.font = titleFont;
@@ -23,7 +22,11 @@ export function showControlsScreen(ctx, canvas) {
   const lineHeight = 48;
   ctx.fillText('Move: A / D', canvas.width / 2, y);
   y += lineHeight;
-  ctx.fillText('Jump: Space', canvas.width / 2, y);
+  if (levelKey === 'helicopter') {
+    ctx.fillText('Fly Up / Down: W / S', canvas.width / 2, y);
+  } else {
+    ctx.fillText('Jump: Space', canvas.width / 2, y);
+  }
   y += lineHeight;
   ctx.fillText('Fire: F, J, or Enter', canvas.width / 2, y);
   y += lineHeight;
@@ -86,14 +89,34 @@ export function drawGameOver(ctx, canvas) {
 }
 
 /**
- * Draw the congrats image with a fade-in
+ * Draw the congrats image with a fade-in. Accepts an optional levelKey to draw
+ * level-specific congrats for levels that don't have a congrats image.
  */
-export function drawCongrats(ctx, canvas) {
+export function drawCongrats(ctx, canvas, levelKey) {
+  if (levelKey === 'helicopter') {
+    const now = performance.now();
+    const start = state.getCongratsStartTime();
+    const fadeDuration = 2000;
+    const alpha = Math.min((now - start) / fadeDuration, 1);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = 'bold 72px Arial';
+    ctx.fillStyle = '#ffd700';
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 16;
+    ctx.fillText('SKY CLEARED!', canvas.width / 2, canvas.height / 2 - 110);
+    ctx.font = 'bold 34px Arial';
+    ctx.fillStyle = '#fff';
+    ctx.shadowBlur = 8;
+    ctx.fillText('The pilot has been unrugged!', canvas.width / 2, canvas.height / 2 - 52);
+    ctx.restore();
+    return;
+  }
   const now = performance.now();
   const start = state.getCongratsStartTime();
   const fadeDuration = 2000;
   const alpha = Math.min((now - start) / fadeDuration, 1);
-  // Draw image with fade
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.drawImage(congratsImage, 0, 0, canvas.width, canvas.height);
@@ -101,9 +124,9 @@ export function drawCongrats(ctx, canvas) {
 }
 
 /**
- * Draw the restart button with hover effect.
+ * Draw a button with hover effect. `label` defaults to 'Restart'.
  */
-export function drawRestartButton(ctx, canvas, restartButton, isHover) {
+export function drawRestartButton(ctx, canvas, restartButton, isHover, label = 'Restart') {
   const { x, y, width, height } = restartButton;
   ctx.save();
   ctx.font = 'bold 32px Arial';
@@ -137,6 +160,6 @@ export function drawRestartButton(ctx, canvas, restartButton, isHover) {
   ctx.shadowColor = isHover ? '#fffbe6' : 'transparent';
   ctx.shadowBlur = isHover ? 16 : 0;
   ctx.fillStyle = isHover ? '#222' : '#fff';
-  ctx.fillText('Restart', x + width / 2, y + height / 2);
+  ctx.fillText(label, x + width / 2, y + height / 2);
   ctx.restore();
 } 

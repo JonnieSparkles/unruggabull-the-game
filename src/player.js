@@ -112,6 +112,30 @@ export function updatePlayerInput() {
 }
 
 /**
+ * Update player input for helicopter mode: free horizontal + vertical flight, no jump/crouch.
+ */
+export function updateHelicopterInput() {
+  if (!player.controlEnabled) return;
+  if (keys['d'] || keys['D']) {
+    player.vx = MOVE_SPEED;
+    player.facing = 1;
+  } else if (keys['a'] || keys['A']) {
+    player.vx = -MOVE_SPEED;
+    player.facing = -1;
+  } else {
+    player.vx = 0;
+  }
+  if (keys['w'] || keys['W'] || keys['ArrowUp']) {
+    player.vy = -MOVE_SPEED;
+  } else if (keys['s'] || keys['S'] || keys['ArrowDown']) {
+    player.vy = MOVE_SPEED;
+  } else {
+    player.vy = 0;
+  }
+  if (player.muzzleFlashTimer > 0) player.muzzleFlashTimer--;
+}
+
+/**
  * Get the player's collision hitbox rectangle.
  * When jumping, use a reduced height of 84px aligned to the feet.
  */

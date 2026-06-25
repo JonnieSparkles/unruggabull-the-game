@@ -16,3 +16,6 @@ blasterIcon.src = 'assets/sprites/blaster-icon.png';
 // Heart icon for the health bar
 export const heartIcon = new Image();
 heartIcon.src = 'assets/sprites/heart-icon.png';
+
+export const helicopterSprite = new Image();
+helicopterSprite.src = 'assets/sprites/levels/helicopter/helicopter-Sheet.png';
