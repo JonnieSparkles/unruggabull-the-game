@@ -8,25 +8,25 @@ export const pilotBossIntroTimeline = [
   { time: 0, action: 'stopMusic' },
   { time: 0, action: 'setPlayerControl', data: false },
 
-  // Boss materializes above the screen
+  // Boss materializes above the right side of the screen (x=740 for 960px canvas)
   { time: 300, action: 'spawnBoss' },
-  { time: 300, action: 'setBossPosition', data: { x: 560, y: -290 } },
+  { time: 300, action: 'setBossPosition', data: { x: 740, y: -220 } },
   { time: 300, action: 'setBossSprite', data: 'idle' },
   { time: 300, action: 'setBossOpacity', data: 0 },
 
   // Dramatic descent with fade-in
   { time: 500, action: 'playSfx', data: evilLaughSfx },
   { time: 500, action: 'tweenBossOpacity', data: { opacity: 1 }, duration: 900 },
-  { time: 500, action: 'tweenBossPosition', data: { x: 560, y: 90 }, duration: 2600 },
+  { time: 500, action: 'tweenBossPosition', data: { x: 740, y: 100 }, duration: 2400 },
 
   // Face-off
-  { time: 3300, action: 'setBossSprite', data: 'faceCamera' },
-  { time: 3700, action: 'playSfx', data: helloUnruggabullSfx },
-  { time: 4300, action: 'playSfx', data: unruggabullVoiceSounds[6] },
+  { time: 3100, action: 'setBossSprite', data: 'faceCamera' },
+  { time: 3600, action: 'playSfx', data: helloUnruggabullSfx },
+  { time: 4200, action: 'playSfx', data: unruggabullVoiceSounds[6] },
 
   // Go!
-  { time: 5500, action: 'startMusic' },
-  { time: 5500, action: 'startBattle' },
-  { time: 5500, action: 'setPlayerControl', data: true },
-  { time: 5500, action: 'showFightBanner' }
+  { time: 5400, action: 'startMusic' },
+  { time: 5400, action: 'startBattle' },
+  { time: 5400, action: 'setPlayerControl', data: true },
+  { time: 5400, action: 'showFightBanner' }
 ];

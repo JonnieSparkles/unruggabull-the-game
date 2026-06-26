@@ -323,7 +323,7 @@ export function updateGame(bullets, canvas) {
   if (levelConfig.helicopterMode && player.health > 0) {
     player.sprite = player.firing ? 'helicopterFire' : 'helicopterIdle';
   }
-  updateProjectiles(canvas.width);
+  updateProjectiles(canvas.width, canvas.height);
   // Make boss carpet projectiles shoot-downable by player bullets
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];

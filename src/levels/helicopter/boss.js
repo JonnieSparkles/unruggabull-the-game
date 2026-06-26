@@ -2,53 +2,49 @@ import { player } from '../../player.js';
 import * as stateModule from '../../state.js';
 import { PILOT_SPRITES } from './bossSprites.js';
 import {
-  MAX_HP, NUM_PHASES, PHASE_ATTACK_COOLDOWNS,
-  PHASE1_MOVE_AMPLITUDE, PHASE1_MOVE_PERIOD,
-  PHASE1_JUMP_HEIGHT, PHASE1_JUMP_PERIOD,
-  BOSS_WIDTH, BOSS_HEIGHT
+  MAX_HP, NUM_PHASES,
+  PHASE_ATTACK_COOLDOWNS,
+  BOSS_SRC_FRAME_WIDTH, BOSS_SRC_FRAME_HEIGHT,
+  BOSS_DISPLAY_WIDTH, BOSS_DISPLAY_HEIGHT,
+  BOSS_WIDTH, BOSS_HEIGHT,
+  HOVER_AMPLITUDE, HOVER_PERIOD_MS,
+  HOVER_AMPLITUDE_P3, HOVER_PERIOD_P3_MS,
+  BOSS_X_FROM_RIGHT, BOSS_BASE_Y
 } from './bossConstants.js';
 import { updateBossAI, updatePhaseLogic } from './bossAI.js';
-import levels from '../index.js';
-import { getCurrentLevelKey } from '../../state.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 const state = {
   x: 0, y: 0,
-  baseX: null, hasCapturedBaseX: false,
   baseY: null, hasCapturedBaseY: false,
   hp: MAX_HP,
   phase: 1,
   active: false,
   opacity: 1,
   scale: 1.0,
-  speedMultiplier: 1.0,
   dying: false,
   deathStart: 0,
   sprite: 'idle',
   lastAttackTime: 0,
+  lastBombTime: 0,
   attackCooldown: PHASE_ATTACK_COOLDOWNS[1],
   attackAnimationStartTime: null,
   hasSpawnedProjectile: false,
+  bombAnimationStartTime: null,
+  hasSpawnedBomb: false,
   entering: true,
-  blinking: false,
-  bossInPosition: false,
   facing: -1,
   invulnerable: false,
   invulnFadeIn: false,
   invulnFadeInStart: 0,
   hitFlashEnd: 0,
   hitJitterX: 0,
-  hitJitterY: 0,
-  spinCaptured: false,
-  spinBaseX: 0,
-  spinBaseY: 0
+  hitJitterY: 0
 };
 
 export { BOSS_WIDTH, BOSS_HEIGHT };
-
-const bossCenterX = () => canvas.width / 2 - BOSS_WIDTH / 2;
 
 function spawn() {
   state.active = true;
@@ -56,23 +52,25 @@ function spawn() {
   state.phase = 1;
   state.attackCooldown = PHASE_ATTACK_COOLDOWNS[1];
   state.scale = 1.0;
-  state.x = bossCenterX();
-  const levelConfig = levels[getCurrentLevelKey()];
-  state.y = levelConfig.floorY - BOSS_HEIGHT;
+  state.x = canvas.width - BOSS_X_FROM_RIGHT;
+  state.y = BOSS_BASE_Y;
   state.opacity = 1;
   state.entering = true;
-  state.blinking = false;
-  state.bossInPosition = false;
   state.facing = -1;
-  state.lastAttackTime = performance.now();
-  state.attackAnimationStartTime = null;
-  state.hasSpawnedProjectile = false;
   state.dying = false;
   state.deathStart = 0;
-  state.baseX = null; state.hasCapturedBaseX = false;
-  state.baseY = null; state.hasCapturedBaseY = false;
+  state.sprite = 'idle';
+  state.lastAttackTime = performance.now();
+  state.lastBombTime = performance.now();
+  state.attackAnimationStartTime = null;
+  state.hasSpawnedProjectile = false;
+  state.bombAnimationStartTime = null;
+  state.hasSpawnedBomb = false;
+  state.baseY = null;
+  state.hasCapturedBaseY = false;
   state.invulnerable = false;
-  state.spinCaptured = false;
+  state.invulnFadeIn = false;
+  state.hitFlashEnd = 0;
   stateModule.setBossBattleStarted(false);
 }
 
@@ -83,47 +81,32 @@ function update() {
   if (state.hitJitterX) { state.hitJitterX *= 0.8; if (Math.abs(state.hitJitterX) < 0.5) state.hitJitterX = 0; }
   if (state.hitJitterY) { state.hitJitterY *= 0.8; if (Math.abs(state.hitJitterY) < 0.5) state.hitJitterY = 0; }
 
-  // Phase 3: spinBounceBehavior in AI handles position + attack
-  if (state.phase === NUM_PHASES) {
-    updateBossAI(now, state);
-    return;
+  // Capture hover baseline once battle starts
+  if (!state.hasCapturedBaseY) {
+    state.baseY = state.y;
+    state.hasCapturedBaseY = true;
   }
 
-  if (state.phase === 1) {
-    if (!state.hasCapturedBaseX) { state.baseX = state.x; state.hasCapturedBaseX = true; }
-    state.x = state.baseX + PHASE1_MOVE_AMPLITUDE * Math.sin((now / PHASE1_MOVE_PERIOD) * 2 * Math.PI);
-  } else if (state.phase === 2) {
-    if (!state.hasCapturedBaseX) { state.baseX = state.x; state.hasCapturedBaseX = true; }
-    if (!state.hasCapturedBaseY) { state.baseY = state.y; state.hasCapturedBaseY = true; }
-    state.x = state.baseX + PHASE1_MOVE_AMPLITUDE * Math.sin((now / PHASE1_MOVE_PERIOD) * 2 * Math.PI);
-    state.y = state.baseY - Math.abs(Math.sin((now / PHASE1_JUMP_PERIOD) * 2 * Math.PI)) * PHASE1_JUMP_HEIGHT;
-  }
+  // Vertical hover — amplitude and speed increase in phase 3
+  const amp    = state.phase === NUM_PHASES ? HOVER_AMPLITUDE_P3 : HOVER_AMPLITUDE;
+  const period = state.phase === NUM_PHASES ? HOVER_PERIOD_P3_MS : HOVER_PERIOD_MS;
+  state.y = state.baseY + amp * Math.sin((now / period) * 2 * Math.PI);
+
+  // X stays fixed on the right side
+  state.x = canvas.width - BOSS_X_FROM_RIGHT;
 
   updateBossAI(now, state);
 }
 
 function draw() {
   if (state.dying) {
-    const spriteInfo = PILOT_SPRITES.dead;
-    const now = performance.now();
-    const elapsed = now - state.deathStart;
-    const seq = spriteInfo.frameSequence;
-    const fd = spriteInfo.frameDuration;
-    const holdTime = 2500;
-    const animTime = holdTime + seq.length * fd;
-    let frameNum;
-    if (elapsed < holdTime) {
-      frameNum = seq[0];
-    } else if (elapsed < animTime) {
-      frameNum = seq[Math.min(Math.floor((elapsed - holdTime) / fd), seq.length - 1)];
-    } else {
-      const t = Math.floor((elapsed - animTime) / 500) % 2;
-      frameNum = t === 0 ? seq[seq.length - 1] : seq[Math.max(0, seq.length - 2)];
-    }
+    const si = PILOT_SPRITES.dead;
+    const srcX = si.frame * BOSS_SRC_FRAME_WIDTH;
+    const srcY = (si.srcRow || 0) * BOSS_SRC_FRAME_HEIGHT;
     ctx.save();
     ctx.globalAlpha = Math.max(0, state.opacity);
-    ctx.drawImage(spriteInfo.image, frameNum * spriteInfo.frameWidth, 0, spriteInfo.frameWidth, spriteInfo.frameHeight,
-      state.x, state.y, spriteInfo.frameWidth * state.scale, spriteInfo.frameHeight * state.scale);
+    ctx.drawImage(si.image, srcX, srcY, BOSS_SRC_FRAME_WIDTH, BOSS_SRC_FRAME_HEIGHT,
+      state.x, state.y, BOSS_DISPLAY_WIDTH * state.scale, BOSS_DISPLAY_HEIGHT * state.scale);
     ctx.globalAlpha = 1;
     ctx.restore();
     return;
@@ -131,14 +114,12 @@ function draw() {
   if (!state.active) return;
   if (!isFinite(state.x) || !isFinite(state.y)) return;
 
-  // Hit flash
   let filterApplied = false;
   if (state.hitFlashEnd && performance.now() < state.hitFlashEnd) {
-    ctx.filter = 'brightness(1.5)';
+    ctx.filter = 'brightness(1.8)';
     filterApplied = true;
   }
 
-  // Alpha: flicker when invulnerable, fade-in after phase change
   let drawAlpha = state.opacity;
   if (state.invulnerable) {
     drawAlpha = (Math.floor(performance.now() / 80) % 2 === 0) ? 0.25 : 1.0;
@@ -152,69 +133,59 @@ function draw() {
   const jy = state.hitJitterY ? (Math.random() - 0.5) * state.hitJitterY : 0;
 
   const spriteState = state.sprite || 'idle';
-  const spriteInfo = PILOT_SPRITES[spriteState] || PILOT_SPRITES.idle;
-  const fw = spriteInfo.frameWidth;
-  const fh = spriteInfo.frameHeight;
+  const spriteInfo  = PILOT_SPRITES[spriteState] || PILOT_SPRITES.idle;
   const now = performance.now();
+  const srcRowY = (spriteInfo.srcRow || 0) * BOSS_SRC_FRAME_HEIGHT;
+  const dw = BOSS_DISPLAY_WIDTH  * state.scale;
+  const dh = BOSS_DISPLAY_HEIGHT * state.scale;
 
   ctx.save();
   ctx.globalAlpha = drawAlpha;
 
   if (spriteInfo.animated && spriteInfo.frameSequence) {
-    const frameIdx = Math.floor(now / spriteInfo.frameDuration) % spriteInfo.frameSequence.length;
-    let fd = spriteInfo.frameSequence[frameIdx];
-    if (typeof fd === 'number') fd = { frame: fd, mirror: false };
-    const shouldMirror = fd.mirror || state.facing > 0;
-    ctx.save();
-    ctx.globalAlpha = drawAlpha;
-    if (shouldMirror) {
-      ctx.translate(state.x + jx + fw * state.scale, state.y + jy);
-      ctx.scale(-1, 1);
-      ctx.drawImage(spriteInfo.image, fd.frame * fw, 0, fw, fh, 0, 0, fw * state.scale, fh * state.scale);
-    } else {
-      ctx.drawImage(spriteInfo.image, fd.frame * fw, 0, fw, fh, state.x + jx, state.y + jy, fw * state.scale, fh * state.scale);
-    }
-    ctx.restore();
+    const idx = Math.floor(now / spriteInfo.frameDuration) % spriteInfo.frameSequence.length;
+    const frameCol = spriteInfo.frameSequence[idx];
+    const srcX = (typeof frameCol === 'object' ? frameCol.frame : frameCol) * BOSS_SRC_FRAME_WIDTH;
+    ctx.drawImage(spriteInfo.image, srcX, srcRowY, BOSS_SRC_FRAME_WIDTH, BOSS_SRC_FRAME_HEIGHT,
+      state.x + jx, state.y + jy, dw, dh);
   } else {
-    const staticFrame = spriteInfo.frame || 0;
-    const shouldMirror = state.facing > 0;
-    if (shouldMirror) {
-      ctx.translate(state.x + jx + fw * state.scale, state.y + jy);
-      ctx.scale(-1, 1);
-      ctx.drawImage(spriteInfo.image, staticFrame * fw, 0, fw, fh, 0, 0, fw * state.scale, fh * state.scale);
-    } else {
-      ctx.drawImage(spriteInfo.image, staticFrame * fw, 0, fw, fh, state.x + jx, state.y + jy, fw * state.scale, fh * state.scale);
-    }
+    const srcX = (spriteInfo.frame || 0) * BOSS_SRC_FRAME_WIDTH;
+    ctx.drawImage(spriteInfo.image, srcX, srcRowY, BOSS_SRC_FRAME_WIDTH, BOSS_SRC_FRAME_HEIGHT,
+      state.x + jx, state.y + jy, dw, dh);
   }
 
   ctx.globalAlpha = 1;
   ctx.restore();
   if (filterApplied) ctx.filter = 'none';
 
-  // HP bar
+  // HP bar (centered at top)
   if (!state.entering) {
-    const barWidth = 200;
-    const hpRatio = Math.max(0, state.hp) / MAX_HP;
-    ctx.fillStyle = 'red';
-    ctx.fillRect(canvas.width / 2 - barWidth / 2, 20, barWidth * hpRatio, 10);
-    ctx.strokeStyle = 'white';
-    ctx.strokeRect(canvas.width / 2 - barWidth / 2, 20, barWidth, 10);
+    const barWidth = 220;
+    const hpRatio  = Math.max(0, state.hp) / MAX_HP;
+    const bx = canvas.width / 2 - barWidth / 2;
+    const by = 16;
+    ctx.fillStyle = '#333';
+    ctx.fillRect(bx, by, barWidth, 12);
+    ctx.fillStyle = hpRatio > 0.5 ? '#44dd44' : hpRatio > 0.25 ? '#ffaa00' : '#ff3333';
+    ctx.fillRect(bx, by, barWidth * hpRatio, 12);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, barWidth, 12);
+    ctx.font = 'bold 11px Arial';
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.fillText('SKY WRECKER', canvas.width / 2, by - 3);
   }
 }
 
 function hit(damage = 1) {
   if (!state.active || state.entering || state.invulnerable || state.dying) return;
   state.hp -= damage;
-  state.hitFlashEnd = performance.now() + 150;
-  state.hitJitterX = 24;
-  state.hitJitterY = 12;
-  if (state.hp < MAX_HP * 0.25) {
-    stateModule.setScreenShake(true);
-    stateModule.setScreenShakeStartTime(performance.now());
-  }
+  state.hitFlashEnd = performance.now() + 140;
+  state.hitJitterX = 20;
+  state.hitJitterY = 10;
   if (state.hp > 0) {
     updatePhaseLogic(state);
-    state.speedMultiplier += 0.5;
   } else if (!state.dying) {
     state.hp = 0;
     state.active = false;
@@ -224,11 +195,17 @@ function hit(damage = 1) {
 }
 
 function getHitbox() {
-  const width = 100;
-  const height = 196;
-  const offsetX = (BOSS_WIDTH * state.scale - width) / 2;
-  const offsetY = (BOSS_HEIGHT * state.scale - height) / 2;
-  return { x: state.x + offsetX, y: state.y + offsetY, width, height };
+  // Target the eye: roughly center of the sprite, slight left bias (boss faces left)
+  const eyeW = 76;
+  const eyeH = 60;
+  const eyeOffX = Math.round((BOSS_DISPLAY_WIDTH  - eyeW) / 2);
+  const eyeOffY = Math.round(BOSS_DISPLAY_HEIGHT * 0.28);
+  return {
+    x: state.x + eyeOffX,
+    y: state.y + eyeOffY,
+    width:  eyeW,
+    height: eyeH
+  };
 }
 
 function checkBulletCollision(bullet) {
@@ -238,11 +215,11 @@ function checkBulletCollision(bullet) {
          bullet.y > hb.y && bullet.y < hb.y + hb.height;
 }
 
-function setSprite(name)      { state.sprite = name; }
-function setPosition(x, y)   { state.x = x; state.y = y; }
-function setOpacity(alpha)    { state.opacity = alpha; }
-function setScale(scale)      { state.scale = scale; }
-function setEntering(val)     { state.entering = val; }
+function setSprite(name)    { state.sprite  = name; }
+function setPosition(x, y)  { state.x = x; state.y = y; }
+function setOpacity(alpha)   { state.opacity = alpha; }
+function setScale(scale)     { state.scale   = scale; }
+function setEntering(val)    { state.entering = val; }
 
 const pilotBoss = {
   spawn, update, draw, hit, getHitbox, checkBulletCollision,

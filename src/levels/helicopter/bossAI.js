@@ -1,152 +1,132 @@
 import {
-  MAX_HP, NUM_PHASES, PHASE_ATTACK_COOLDOWNS,
-  PHASE1_MOVE_AMPLITUDE, PHASE1_MOVE_PERIOD,
-  PHASE1_JUMP_HEIGHT, PHASE1_JUMP_PERIOD,
-  BOSS_WIDTH, BOSS_HEIGHT
+  MAX_HP, NUM_PHASES,
+  PHASE2_HP_RATIO, PHASE3_HP_RATIO,
+  PHASE_ATTACK_COOLDOWNS, PHASE_BOMB_COOLDOWNS,
+  BOSS_DISPLAY_WIDTH, BOSS_DISPLAY_HEIGHT,
+  SHOT_SPEED
 } from './bossConstants.js';
-import { setCarpshitsDuringBoss, getCurrentLevelKey } from '../../state.js';
-import { projectiles, spawnRugfatherCarpet } from '../../projectiles/index.js';
-import { PILOT_SPRITES } from './bossSprites.js';
-import { bgMusic, muhahahaSfx, challengeMeSfx } from '../../sound.js';
-import { carpshits, lowerCarpshits, NUM_CARPSHITS, NUM_LOWER_CARPSHITS } from '../../enemies/carpshits.js';
-import levels from '../index.js';
+import { spawnSkyWreckerShot, spawnSkyWreckerBomb } from '../../projectiles/index.js';
+import { bgMusic, challengeMeSfx, muhahahaSfx } from '../../sound.js';
 import * as stateModule from '../../state.js';
 
-const PROJECTILE_SPEED = 6;
-const ATTACK_FRAMES = PILOT_SPRITES.attack.frameSequence.length;
-const FRAME_DURATION = PILOT_SPRITES.attack.frameDuration;
-const ATTACK_ANIM_DURATION = ATTACK_FRAMES * FRAME_DURATION;
+// How long (ms) to hold the firing/bomb sprite before returning to idle
+const ATTACK_HOLD_MS = 420;
+const BOMB_HOLD_MS   = 480;
 
-function basicAttack(now, state) {
-  if (state.sprite === 'attack') {
-    if (state.attackAnimationStartTime == null) {
-      state.attackAnimationStartTime = now;
-      state.hasSpawnedProjectile = false;
-    }
-    const elapsed = now - state.attackAnimationStartTime;
-    const frameIndex = Math.floor(elapsed / FRAME_DURATION);
-    if (frameIndex >= 3 && !state.hasSpawnedProjectile) {
-      spawnProjectile(state);
-      stateModule.setScreenShake(true);
-      stateModule.setScreenShakeStartTime(performance.now());
-      stateModule.setScreenShakeMagnitude(stateModule.DEFAULT_SCREEN_SHAKE_MAGNITUDE * 0.5);
-      setTimeout(
-        () => stateModule.setScreenShakeMagnitude(stateModule.DEFAULT_SCREEN_SHAKE_MAGNITUDE),
-        stateModule.SCREEN_SHAKE_DURATION
-      );
-      state.hasSpawnedProjectile = true;
-    }
-    if (elapsed >= ATTACK_ANIM_DURATION) {
-      state.sprite = 'idle';
-      state.attackAnimationStartTime = null;
-      state.hasSpawnedProjectile = false;
-    }
-    return;
-  }
-  if (state.lastAttackTime == null) state.lastAttackTime = now;
-  if (now - state.lastAttackTime >= state.attackCooldown) {
-    state.sprite = 'attack';
-    state.lastAttackTime = now;
-  }
+function spawnEyeShot(state) {
+  const speed = SHOT_SPEED[state.phase] || SHOT_SPEED[1];
+  // Eye is roughly center-left of the 160×160 sprite
+  const eyeX = state.x + BOSS_DISPLAY_WIDTH  * 0.30;
+  const eyeY = state.y + BOSS_DISPLAY_HEIGHT  * 0.42;
+  spawnSkyWreckerShot(eyeX, eyeY, speed);
 }
 
-// Phase 3: rapid oscillation + attack
-function spinBounceBehavior(now, state) {
-  if (!state.spinCaptured) {
-    state.spinBaseX = state.x;
-    state.spinBaseY = state.y;
-    state.spinCaptured = true;
-  }
-  state.x = state.spinBaseX + 100 * Math.sin((now / 1200) * 2 * Math.PI);
-  state.y = state.spinBaseY + 50 * Math.abs(Math.sin((now / 600) * 2 * Math.PI));
-  state.sprite = 'spin';
-  basicAttack(now, state);
+function spawnFallingBomb(state) {
+  const bombX = state.x + BOSS_DISPLAY_WIDTH  * 0.50;
+  const bombY = state.y + BOSS_DISPLAY_HEIGHT * 0.90;
+  spawnSkyWreckerBomb(bombX, bombY);
 }
 
 export function updateBossAI(now, state) {
   if (!state.active) return;
-  if (state.phase === NUM_PHASES) {
-    spinBounceBehavior(now, state);
-  } else {
-    basicAttack(now, state);
+
+  // --- Eye-shot attack in progress ---
+  if (state.sprite === 'firing') {
+    if (!state.attackAnimationStartTime) {
+      state.attackAnimationStartTime = now;
+      state.hasSpawnedProjectile = false;
+    }
+    const elapsed = now - state.attackAnimationStartTime;
+    if (elapsed >= 180 && !state.hasSpawnedProjectile) {
+      spawnEyeShot(state);
+      state.hasSpawnedProjectile = true;
+    }
+    if (elapsed >= ATTACK_HOLD_MS) {
+      state.sprite = state.phase === NUM_PHASES ? 'hit' : 'idle';
+      state.attackAnimationStartTime = null;
+      state.hasSpawnedProjectile = false;
+      state.lastAttackTime = now;
+    }
+    return;
+  }
+
+  // --- Bomb-drop attack in progress ---
+  if (state.sprite === 'bomb') {
+    if (!state.bombAnimationStartTime) {
+      state.bombAnimationStartTime = now;
+      state.hasSpawnedBomb = false;
+    }
+    const elapsed = now - state.bombAnimationStartTime;
+    if (elapsed >= 200 && !state.hasSpawnedBomb) {
+      spawnFallingBomb(state);
+      state.hasSpawnedBomb = true;
+    }
+    if (elapsed >= BOMB_HOLD_MS) {
+      state.sprite = state.phase === NUM_PHASES ? 'hit' : 'idle';
+      state.bombAnimationStartTime = null;
+      state.hasSpawnedBomb = false;
+      state.lastBombTime = now;
+    }
+    return;
+  }
+
+  // --- Trigger eye-shot when cooldown expires ---
+  const shotCooldown = PHASE_ATTACK_COOLDOWNS[state.phase] || PHASE_ATTACK_COOLDOWNS[1];
+  if (now - (state.lastAttackTime || 0) >= shotCooldown) {
+    state.sprite = 'firing';
+    return;
+  }
+
+  // --- Trigger bomb drop in phase 2+ when its own cooldown expires ---
+  if (state.phase >= 2) {
+    const bombCooldown = PHASE_BOMB_COOLDOWNS[state.phase] || PHASE_BOMB_COOLDOWNS[2];
+    if (now - (state.lastBombTime || 0) >= bombCooldown) {
+      state.sprite = 'bomb';
+    }
   }
 }
 
 export function updatePhaseLogic(state) {
   const ratio = state.hp / MAX_HP;
-  const oldPhaseIdx = Math.ceil(ratio * NUM_PHASES);
-  const newPhase = NUM_PHASES - oldPhaseIdx + 1;
+  let newPhase;
+  if (ratio <= PHASE3_HP_RATIO) {
+    newPhase = 3;
+  } else if (ratio <= PHASE2_HP_RATIO) {
+    newPhase = 2;
+  } else {
+    newPhase = 1;
+  }
   if (newPhase === state.phase) return;
 
-  const dramaticPause = 1500;
+  const pause = 1000;
   state.sprite = 'hit';
   state.invulnerable = true;
   bgMusic.pause();
   setTimeout(() => {
-    if (state.sprite === 'hit') state.sprite = 'idle';
+    if (state.sprite === 'hit') state.sprite = newPhase === NUM_PHASES ? 'hit' : 'idle';
     bgMusic.play();
-  }, dramaticPause);
+  }, pause);
   setTimeout(() => {
     state.invulnerable = false;
     state.invulnFadeIn = true;
     state.invulnFadeInStart = performance.now();
-  }, dramaticPause);
+    // Reset hover baseline so it re-anchors at current position after the pause
+    state.hasCapturedBaseY = false;
+    state.lastBombTime = performance.now();
+  }, pause);
 
   state.phase = newPhase;
-  state.hasCapturedBaseX = false;
-  state.hasCapturedBaseY = false;
-  state.spinCaptured = false;
   state.attackCooldown = PHASE_ATTACK_COOLDOWNS[newPhase] || state.attackCooldown;
-
-  const canvas = document.getElementById('gameCanvas');
-  const levelConfig = levels[getCurrentLevelKey()];
 
   if (newPhase === 2) {
     challengeMeSfx.currentTime = 0;
     challengeMeSfx.play();
-    bgMusic.playbackRate = 1.3;
-    setCarpshitsDuringBoss(true);
-    for (let i = 0; i < NUM_CARPSHITS; i++) {
-      const fromLeft = Math.random() < 0.5;
-      const speed = 2 + Math.random();
-      carpshits.push({
-        x: fromLeft ? -48 : canvas.width + 48, y: 80 + Math.random() * 200,
-        vx: fromLeft ? speed : -speed, alive: true,
-        frame: 0, frameTimer: 0, falling: false, vy: 0, onFloor: false, respawnTimer: 0
-      });
-    }
-    for (let i = 0; i < NUM_LOWER_CARPSHITS; i++) {
-      const fromLeft = Math.random() < 0.5;
-      const speed = 1.5 + Math.random();
-      lowerCarpshits.push({
-        x: fromLeft ? -48 : canvas.width + 48, y: 300 + Math.random() * 100,
-        vx: fromLeft ? speed : -speed, alive: true,
-        frame: 0, frameTimer: 0, falling: false, vy: 0, onFloor: false, respawnTimer: 0
-      });
-    }
+    bgMusic.playbackRate = 1.25;
   } else if (newPhase === NUM_PHASES) {
     muhahahaSfx.currentTime = 0;
     muhahahaSfx.play();
-    bgMusic.playbackRate = 1.8;
-    setCarpshitsDuringBoss(true);
-    for (let i = 0; i < NUM_CARPSHITS + 1; i++) {
-      const fromLeft = Math.random() < 0.5;
-      const speed = 2.5 + Math.random();
-      carpshits.push({
-        x: fromLeft ? -48 : canvas.width + 48, y: 60 + Math.random() * 250,
-        vx: fromLeft ? speed : -speed, alive: true,
-        frame: 0, frameTimer: 0, falling: false, vy: 0, onFloor: false, respawnTimer: 0
-      });
-    }
+    bgMusic.playbackRate = 1.6;
+    stateModule.setScreenShake(true);
+    stateModule.setScreenShakeStartTime(performance.now());
   }
-}
-
-function spawnProjectile(state) {
-  const x = state.facing < 0
-    ? state.x + BOSS_WIDTH * 0.2
-    : state.x + BOSS_WIDTH * 0.8;
-  const y = state.y + BOSS_HEIGHT * 0.65;
-  spawnRugfatherCarpet(x, y);
-  const p = projectiles[projectiles.length - 1];
-  if (p) p.vx = PROJECTILE_SPEED * state.facing;
 }
