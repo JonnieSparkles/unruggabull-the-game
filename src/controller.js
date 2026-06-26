@@ -7,7 +7,7 @@ import { updateGame } from './update.js';
 import { renderGame } from './render.js';
 import { carpshitSprite } from './assets.js';
 import { player} from './player.js';
-import { carpshits as enemyCarpshits, lowerCarpshits as enemyLowerCarpshits, NUM_CARPSHITS, NUM_LOWER_CARPSHITS } from './enemies/carpshits.js';
+import { carpshits as enemyCarpshits, lowerCarpshits as enemyLowerCarpshits, spikedMines, NUM_CARPSHITS, NUM_LOWER_CARPSHITS, NUM_SPIKED_MINES } from './enemies/carpshits.js';
 import levels from './levels/index.js';
 import { getCurrentLevelKey } from './state.js';
 import { GAME_STATES } from './constants/gameStates.js';
@@ -85,6 +85,21 @@ export function resetGame(canvas, bullets) {
       vy: 0,
       onFloor: false,
       respawnTimer: 0
+    });
+  }
+  spikedMines.length = 0;
+  for (let i = 0; i < NUM_SPIKED_MINES; i++) {
+    spikedMines.push({
+      x: canvas.width + 140 + Math.random() * 520,
+      y: canvas.height * 0.18 + Math.random() * (levelConfig.floorY - 70 - canvas.height * 0.18),
+      vx: -(1.15 + Math.random() * 0.9),
+      radius: 20 + Math.random() * 7,
+      bobPhase: Math.random() * Math.PI * 2,
+      bobSpeed: 0.018 + Math.random() * 0.012,
+      bobAmplitude: 10 + Math.random() * 12,
+      spin: Math.random() * Math.PI * 2,
+      alive: true,
+      damage: 1
     });
   }
   clearEntities(bullets);
@@ -272,4 +287,4 @@ export function restartBossBattle(canvas, ctx, bullets, restartButton, isRestart
 }
 
 // Expose to global for inline HTML
-window.startGame = startGame; 
+window.startGame = startGame;

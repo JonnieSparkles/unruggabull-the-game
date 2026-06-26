@@ -10,6 +10,8 @@ export default {
   floorY: 490,
   wrapHorizontal: true,
   helicopterMode: true,
+  enemyName: 'Droneoids',
+  obstacleMode: 'spikedMines',
   bossTriggerDifficulty: 6,
   phaseChangeKillCount: 15,
   platforms: []
