@@ -1,7 +1,7 @@
 // Controller module: manage game start, loop, and reset logic
 import { setupControls } from './input.js';
 import { generatePlatforms } from './physics.js';
-import { bgMusic } from './sound.js';
+import { applyLevelAudio } from './sound.js';
 import * as state from './state.js';
 import { updateGame } from './update.js';
 import { renderGame } from './render.js';
@@ -175,11 +175,9 @@ export function startGame(canvas, ctx, bullets, restartButton, isRestartHover) {
   resetGame(canvas, bullets);
   setupControls();
   generatePlatforms();
-  // Load level-specific music
+  // Load level-specific music (and helicopter ambient when applicable)
   const levelConfig = levels[getCurrentLevelKey()];
-  bgMusic.src = levelConfig.music;
-  bgMusic.currentTime = 0;
-  bgMusic.play();
+  applyLevelAudio(levelConfig);
   // Controls screen dismissal
   function controlsScreenHandler(e) {
     if (state.gameState === 'controls') {

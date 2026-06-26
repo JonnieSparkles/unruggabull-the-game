@@ -1,5 +1,6 @@
 // PlayerBullet module
-import { fireSound } from '../sound.js';
+import { playPlayerFireSound } from '../sound.js';
+import { getCurrentLevelKey } from '../state.js';
 import { projectiles } from './index.js';
 
 export default class PlayerBullet {
@@ -15,8 +16,7 @@ export default class PlayerBullet {
     this.vx = 10 * direction;
     this.vy = 0;
     player.muzzleFlashTimer = 3;
-    fireSound.currentTime = 0;
-    fireSound.play();
+    playPlayerFireSound(getCurrentLevelKey());
   }
 
   update() {

@@ -7,7 +7,7 @@ import { updateCarpshits as updateEnemyCarpshits, updateLowerCarpshits as update
 import { checkBulletcarpshitCollisions, checkBulletLowercarpshitCollisions, checkPlayercarpshitCollisions } from './collision.js';
 import { handleBulletKill, handlePlayerHit, handleCarpetHit } from './callbacks.js';
 import * as state from './state.js';
-import { bgMusic, garageDoorSound, garageDoorCloseSound } from './sound.js';
+import { bgMusic, garageDoorSound, garageDoorCloseSound, playLevelMusic } from './sound.js';
 import levels from './levels/index.js';
 import { getCurrentLevelKey } from './state.js';
 import { setBossShockedStartTime, getBossShockedStartTime, setAutoRunLeft, getAutoRunLeft, getBossBattleStarted } from './state.js';
@@ -238,9 +238,7 @@ export function updateGame(bullets, canvas) {
       }
       // Resume level music
       const levelConfig = levels[getCurrentLevelKey()];
-      bgMusic.src = levelConfig.music;
-      bgMusic.currentTime = 0;
-      bgMusic.play();
+      playLevelMusic(levelConfig.music, { reset: true });
       // Add after boss entrance logic (e.g., after bossActive is set):
       setAutoRunLeft(false); // restore controls when fight begins
     }

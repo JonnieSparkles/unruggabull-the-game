@@ -58,9 +58,17 @@ unruggabull-the-game/
 ## Setup & Running
 1. **Clone or Download** this repository.
 2. Ensure assets are in the correct folders as shown above.
-3. Open `index.html` in a modern browser (Chrome, Firefox, Edge).
-4. On the title screen, press any key to enable audio, then click **Start Game**.
-5. Use the in-game DevTools (`Ctrl+Shift+Q`) to toggle hitboxes and adjust difficulty.
+3. Start a local server from the project root (required for ES modules):
+   ```bash
+   python -m http.server 1337
+   ```
+   Or with Node: `npx serve . -l 1337`
+4. Open **http://localhost:1337** in a modern browser
+   (Chrome, Firefox, Edge).
+5. On the title screen, press any key to enable audio, then click
+   **Start Game**.
+6. Use the in-game DevTools (`Ctrl+Shift+Q`) to toggle hitboxes and
+   adjust difficulty.
 
 ## Controls
 - **A / D**: Move left / right

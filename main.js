@@ -2,6 +2,8 @@
 
 // Import the game engine core to expose window.startGame
 import './src/game.js';
+import { setCurrentLevelKey } from './src/state.js';
+import { startHelicopterLoop } from './src/sound.js';
 
 // Title screen music
 const titleMusic = new Audio('assets/audio/bgm/energetic-action-rock-music-336531.mp3');
@@ -19,6 +21,10 @@ function enableTitleMusic() {
   titleMusic.play();
   const overlay = document.getElementById('sound-overlay');
   if (overlay) overlay.style.display = 'none';
+  removeTitleMusicListeners();
+}
+
+function removeTitleMusicListeners() {
   document.removeEventListener('click', enableTitleMusic);
   document.removeEventListener('keydown', enableTitleMusic);
   document.removeEventListener('touchstart', enableTitleMusic);
@@ -42,12 +48,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
   const titleContainer = document.getElementById('title-container');
   const startBtn = document.getElementById('start-btn');
+  const heliBtn = document.getElementById('heli-btn');
   const canvas = document.getElementById('gameCanvas');
   // Disable the game canvas until the game starts
   canvas.style.pointerEvents = 'none';
-  
-  startBtn.onclick = function() {
-    // Transition from title screen to game
+
+  function launchGame(levelKey, event) {
+    if (event) event.stopPropagation();
+    removeTitleMusicListeners();
+    setCurrentLevelKey(levelKey);
+    if (levelKey === 'helicopter') startHelicopterLoop();
     titleMusic.pause();
     titleMusic.currentTime = 0;
     letsGoSound.currentTime = 0;
@@ -58,11 +68,13 @@ document.addEventListener('DOMContentLoaded', function() {
       setTimeout(() => {
         titleContainer.style.display = 'none';
         canvas.style.pointerEvents = '';
-        // Launch the game engine
         window.startGame();
       }, 700);
     }, 1000);
-  };
+  }
+
+  startBtn.onclick = (event) => launchGame('rugcoAlley', event);
+  heliBtn.onclick = (event) => launchGame('helicopter', event);
 
   // Allow pressing Enter to start the game
   document.addEventListener('keydown', function(e) {

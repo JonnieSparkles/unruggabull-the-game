@@ -1,5 +1,8 @@
 // Callbacks module: default handlers for collisions
-import { carpshitDeathSound, gameOverSound, difficultyIncreaseSounds } from './sound.js';
+import {
+  carpshitDeathSound, gameOverSound, difficultyIncreaseSounds,
+  stopHelicopterLoop
+} from './sound.js';
 import * as state from './state.js';
 import { player } from './player.js';
 import { FLASH_DURATION, INVULNERABLE_TIME } from './constants/timing.js';
@@ -77,6 +80,7 @@ export function handlePlayerHit(carpshit) {
   player.hitHoldUntil = performance.now() + duration;
   if (player.health <= 0) {
     if (!state.gameState.includes('over') && state.gameState !== 'dying') {
+      stopHelicopterLoop();
       gameOverSound.currentTime = 0;
       gameOverSound.play();
       state.setGameState('dying');
@@ -117,6 +121,7 @@ export function handleCarpetHit(projectiles, index, carpet) {
   player.sprite = 'hit';
   player.hitHoldUntil = performance.now() + FLASH_DURATION;
   if (player.health <= 0 && !state.gameState.includes('over') && state.gameState !== 'dying') {
+    stopHelicopterLoop();
     gameOverSound.currentTime = 0;
     gameOverSound.play();
     state.setGameState('dying');

@@ -1,17 +1,69 @@
 // Sound module: game effects and music
 
 /**
- * Background music (looped).
+ * Background music (looped). One shared track for the active level.
  */
 export const bgMusic = new Audio();
 bgMusic.loop = true;
 bgMusic.volume = 0.3;
+
+let activeMusicSrc = '';
+
+/**
+ * Play level BGM, pausing any previous track first.
+ */
+export function playLevelMusic(musicSrc, { reset = true } = {}) {
+  bgMusic.pause();
+  if (!musicSrc) return;
+  if (activeMusicSrc !== musicSrc) {
+    bgMusic.src = musicSrc;
+    activeMusicSrc = musicSrc;
+  }
+  if (reset) bgMusic.currentTime = 0;
+  bgMusic.playbackRate = 1.0;
+  bgMusic.play().catch(() => {});
+}
+
+/**
+ * Apply music + ambient audio for a level start or level switch.
+ */
+export function applyLevelAudio(levelConfig) {
+  playLevelMusic(levelConfig.music);
+  if (levelConfig.helicopterMode) {
+    startHelicopterLoop();
+  } else {
+    stopHelicopterLoop();
+  }
+}
 
 /**
  * Player firing sound.
  */
 export const fireSound = new Audio('assets/audio/sfx/blaster-fire.mp3');
 fireSound.volume = 0.08;
+
+export const helicopterFireSound = new Audio('assets/audio/sfx/helicopter-fire.mp3');
+helicopterFireSound.volume = 0.5;
+let helicopterFireToken = 0;
+
+export function playPlayerFireSound(levelKey) {
+  if (levelKey !== 'helicopter') {
+    fireSound.currentTime = 0;
+    fireSound.play();
+    return;
+  }
+
+  helicopterFireToken++;
+  const token = helicopterFireToken;
+  helicopterFireSound.pause();
+  helicopterFireSound.currentTime = 0;
+  helicopterFireSound.play();
+  setTimeout(() => {
+    if (token !== helicopterFireToken) return;
+    helicopterFireSound.pause();
+    helicopterFireSound.currentTime = 0;
+  }, 180);
+}
 
 /**
  * Unruggabull reactions.
@@ -79,5 +131,25 @@ export const blasterEmptySound = new Audio('assets/audio/sfx/blaster-fx-343681.m
 blasterEmptySound.volume = 1.0;
 
 // Flawless victory sound
-export const flawlessVictorySound = new Audio('assets/audio/sfx/unruggabull/unruggabull-flawless-victory.mp3');
+export const flawlessVictorySound = new Audio(
+  'assets/audio/sfx/unruggabull/unruggabull-flawless-victory.mp3'
+);
 
+/**
+ * Helicopter rotor loop (helicopter level ambient).
+ */
+export const helicopterLoopSound = new Audio(
+  'assets/audio/sfx/helicopter/freesound_community-helicopter-sound-41975.mp3'
+);
+helicopterLoopSound.loop = true;
+helicopterLoopSound.volume = 0.6;
+
+export function startHelicopterLoop() {
+  if (!helicopterLoopSound.paused) return;
+  helicopterLoopSound.play().catch(() => {});
+}
+
+export function stopHelicopterLoop() {
+  helicopterLoopSound.pause();
+  helicopterLoopSound.currentTime = 0;
+}

@@ -36,11 +36,13 @@ export default class SkyWreckerShot {
     // Glowing trail
     for (const tp of this._trail) {
       const age  = now - tp.t;
-      const fade = 1 - age / 180;
+      const fade = Math.max(0, 1 - age / 180);
+      const trailRadius = this.radius * fade * 0.8;
+      if (trailRadius <= 0) continue;
       ctx.save();
       ctx.globalAlpha = fade * 0.45;
       ctx.beginPath();
-      ctx.arc(tp.x, tp.y, this.radius * fade * 0.8, 0, Math.PI * 2);
+      ctx.arc(tp.x, tp.y, trailRadius, 0, Math.PI * 2);
       ctx.fillStyle = '#ff7700';
       ctx.shadowColor = '#ff9900';
       ctx.shadowBlur = 12;

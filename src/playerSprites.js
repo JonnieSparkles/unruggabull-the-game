@@ -39,12 +39,12 @@ export const PLAYER_SPRITES = {
     image: helicopterSprite, animated: true,
     frameSequence: [0, 1, 2, 3], frameDuration: 120,
     frameWidth: 443, frameHeight: 443, drawWidth: 180, drawHeight: 180,
-    srcRow: 0, invertFacing: true
+    srcRow: 0
   },
   helicopterFire: {
     image: helicopterSprite, animated: true,
     frameSequence: [0, 1, 2, 3], frameDuration: 80,
     frameWidth: 443, frameHeight: 443, drawWidth: 180, drawHeight: 180,
-    srcRow: 1, invertFacing: true
+    srcRow: 1
   }
 }; 

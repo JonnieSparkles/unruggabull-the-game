@@ -1,5 +1,6 @@
 // Bullet module: creation, update, and rendering of bullets
-import { fireSound } from './sound.js';
+import { playPlayerFireSound } from './sound.js';
+import { getCurrentLevelKey } from './state.js';
 
 /**
  * Update bullet positions and remove those off-screen.
@@ -99,6 +100,5 @@ export function fireBullet(player, bullets) {
     vy: 0
   });
   player.muzzleFlashTimer = 3;
-  fireSound.currentTime = 0;
-  fireSound.play();
+  playPlayerFireSound(getCurrentLevelKey());
 } 

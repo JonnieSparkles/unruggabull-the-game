@@ -7,7 +7,7 @@ import * as stateModule from '../../state.js';
 import levels from '../../levels/index.js';
 import { projectiles } from '../../projectiles/index.js';
 import { getCurrentLevelKey } from '../../state.js';
-import { bgMusic } from '../../sound.js';
+import { bgMusic, playLevelMusic } from '../../sound.js';
 import { platforms } from '../../physics.js';
 import { carpshits, lowerCarpshits } from '../../enemies/carpshits.js';
 import { wovenIntoRugSfx } from '../../sound.js';
@@ -171,13 +171,9 @@ function handleEvent(event, now) {
       stateModule.setFightBanner(true);
       stateModule.setFightBannerStartTime(now);
       break;
-    case 'startMusic': {
-      const lc = levels[getCurrentLevelKey()];
-      bgMusic.src = lc.music;
-      bgMusic.currentTime = 0;
-      bgMusic.play();
+    case 'startMusic':
+      playLevelMusic(levels[getCurrentLevelKey()].music);
       break;
-    }
     case 'setCarpshitsFalling':
       [carpshits, lowerCarpshits].forEach(arr => {
         arr.forEach(c => { c.alive = false; c.falling = true; c.vy = 0; });

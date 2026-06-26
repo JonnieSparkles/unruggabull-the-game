@@ -6,7 +6,7 @@ export default {
   name: 'HIGH ALTITUDE HUSTLE',
   background: drawHelicopterBackground,
   boss: pilotBoss,
-  music: 'assets/audio/bgm/rugco_alley_theme.mp3',
+  music: 'assets/audio/bgm/high-altitude-theme.mp3',
   floorY: 490,
   wrapHorizontal: true,
   helicopterMode: true,

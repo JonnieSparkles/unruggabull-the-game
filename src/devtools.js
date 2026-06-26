@@ -9,7 +9,11 @@ let prevGameState = null;
 import * as state from './state.js';
 import rugfatherBoss, { BOSS_WIDTH, BOSS_HEIGHT, __bossState } from './levels/rugcoAlley/rugfather.js';
 import { player } from './player.js';
-import { setCurrentBoss, setBossActive, setBossBattleStarted, setBossTransition, setBossHold, setBossPause, setBlinkingOut, setAutoRunLeft, setBossTriggered, getCurrentLevelKey } from './state.js';
+import {
+  setCurrentBoss, setBossActive, setBossBattleStarted, setBossTransition,
+  setBossHold, setBossPause, setBlinkingOut, setAutoRunLeft, setBossTriggered,
+  getCurrentLevelKey, setCurrentLevelKey
+} from './state.js';
 import { skipToBattle, startBossIntro } from './levels/rugcoAlley/rugfatherOrchestrator.js';
 import levels from './levels/index.js';
 import { MAX_HP } from './levels/rugcoAlley/rugfatherConstants.js';
@@ -20,7 +24,7 @@ import { MAX_HP } from './levels/rugcoAlley/rugfatherConstants.js';
 export function drawDevSettings(ctx, canvas, difficultyLevel) {
   // enlarged overlay
   const overlayWidth = 440;
-  const overlayHeight = 380;
+  const overlayHeight = 430;
   const overlayX = canvas.width/2 - overlayWidth/2;
   const overlayY = canvas.height/2 - overlayHeight/2;
   ctx.save();
@@ -125,6 +129,12 @@ export function drawDevSettings(ctx, canvas, difficultyLevel) {
   ctx.fillRect(canvas.width/2 + 10, y, 110, 36);
   ctx.fillStyle = '#ffe066';
   ctx.fillText('Boss Battle', canvas.width/2 + 65, y + 25);
+  y += 50;
+  // Level shortcuts
+  ctx.fillStyle = '#444';
+  ctx.fillRect(canvas.width/2 - 120, y, 240, 36);
+  ctx.fillStyle = '#ffe066';
+  ctx.fillText('Helicopter Level', canvas.width/2, y + 25);
   // Close 'X' button (top right, visually aligned)
   const closeW = 30, closeH = 30;
   const closeX = overlayX + overlayWidth - closeW - 8;
@@ -166,7 +176,7 @@ export function setupDevTools(canvas, draw, gameLoop, increaseDifficulty, decrea
     const my = e.clientY - rect.top;
     // Overlay layout variables (must match drawDevSettings)
     const overlayWidth = 440;
-    const overlayHeight = 380;
+    const overlayHeight = 430;
     const overlayX = canvas.width/2 - overlayWidth/2;
     const overlayY = canvas.height/2 - overlayHeight/2;
     let y = overlayY + 80;
@@ -274,6 +284,16 @@ export function setupDevTools(canvas, draw, gameLoop, increaseDifficulty, decrea
       startBossIntro();
       skipToBattle();
       gameLoop();
+      return;
+    }
+    y += 50;
+    // Helicopter Level button
+    if (mx >= canvas.width/2 - 120 && mx <= canvas.width/2 + 120 &&
+        my >= y && my <= y + 36) {
+      showDevSettings = false;
+      prevGameState = null;
+      setCurrentLevelKey('helicopter');
+      window.startGame();
       return;
     }
   });
