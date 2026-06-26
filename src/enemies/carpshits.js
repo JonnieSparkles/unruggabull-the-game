@@ -25,7 +25,7 @@ const lowerSpawnMaxY = floorY - 48;
 import { difficultyLevel, getCarpshitsDuringBoss } from '../state.js';
 
 /**
- * Primary enemy: flying carpshits
+ * Primary enemy: flying carpshits / helicopter-level droneoids
  */
 export const NUM_CARPSHITS = 3;
 export const carpshits = Array.from({ length: NUM_CARPSHITS }, () => ({
@@ -59,6 +59,30 @@ export const lowerCarpshits = Array.from({ length: NUM_LOWER_CARPSHITS }, () => 
   respawnTimer: 0,
   damage: 1 // Default damage for lower carpshits
 }));
+
+export const NUM_SPIKED_MINES = 3;
+export const spikedMines = Array.from({ length: NUM_SPIKED_MINES }, () => createSpikedMine());
+
+function isHelicopterLevel() {
+  return getCurrentLevelKey() === 'helicopter';
+}
+
+function createSpikedMine() {
+  const minY = canvas.height * 0.18;
+  const maxY = floorY - 70;
+  return {
+    x: canvas.width + 140 + Math.random() * 520,
+    y: minY + Math.random() * (maxY - minY),
+    vx: -(1.15 + Math.random() * 0.9),
+    radius: 20 + Math.random() * 7,
+    bobPhase: Math.random() * Math.PI * 2,
+    bobSpeed: 0.018 + Math.random() * 0.012,
+    bobAmplitude: 10 + Math.random() * 12,
+    spin: Math.random() * Math.PI * 2,
+    alive: true,
+    damage: 1
+  };
+}
 
 // Difficulty-based speed and respawn helper functions
 function getUpperSpeed() {
@@ -96,6 +120,17 @@ export function getCarpshitHitbox(carpshit) {
     y,
     width: CARPSHIT_SPRITE_WIDTH,
     height: CARPSHIT_SPRITE_HEIGHT
+  };
+}
+
+export function getSpikedMineHitbox(mine) {
+  const radius = mine.radius || 24;
+  const bobY = mine.y + Math.sin(mine.bobPhase || 0) * (mine.bobAmplitude || 0);
+  return {
+    x: mine.x - radius,
+    y: bobY - radius,
+    width: radius * 2,
+    height: radius * 2
   };
 }
 
@@ -219,6 +254,10 @@ export function updateCarpshits() {
 export function drawCarpshits() {
   carpshits.forEach(carpshit => {
     if (!carpshit.alive && !carpshit.falling && !carpshit.onFloor) return;
+    if (isHelicopterLevel()) {
+      drawDroneoid(carpshit);
+      return;
+    }
     const frameToDraw = carpshit.alive ? carpshit.frame : 3;
     const yDraw = (!carpshit.alive && carpshit.onFloor) ? carpshit.y + 12 : carpshit.y;
     ctx.drawImage(carpshitSprite, frameToDraw * 64, 0, 64, 64, carpshit.x, yDraw, 64, 64);
@@ -285,8 +324,88 @@ export function updateLowerCarpshits() {
 export function drawLowerCarpshits() {
   lowerCarpshits.forEach(carpshit => {
     if (!carpshit.alive && !carpshit.falling && !carpshit.onFloor) return;
+    if (isHelicopterLevel()) {
+      drawDroneoid(carpshit);
+      return;
+    }
     const frameToDraw = carpshit.alive ? carpshit.frame : 3;
     const yDraw = (!carpshit.alive && carpshit.onFloor) ? carpshit.y + 12 : carpshit.y;
     ctx.drawImage(carpshitSprite, frameToDraw * 64, 0, 64, 64, carpshit.x, yDraw, 64, 64);
   });
-} 
+}
+
+function drawDroneoid(enemy) {
+  const centerX = enemy.x + CARPSHIT_SPRITE_WIDTH / 2;
+  const centerY = enemy.y + CARPSHIT_SPRITE_HEIGHT / 2;
+  ctx.save();
+  ctx.translate(centerX, centerY);
+  const blink = enemy.alive ? Math.sin(performance.now() / 110) > 0 : false;
+  ctx.fillStyle = enemy.alive ? '#7ee7ff' : '#4a4f58';
+  ctx.strokeStyle = '#0b1d32';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(-22, -14, 44, 28, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = blink ? '#ff3860' : '#14263f';
+  ctx.fillRect(-10, -5, 20, 10);
+  ctx.fillStyle = '#d8f6ff';
+  ctx.fillRect(-32, -4, 10, 8);
+  ctx.fillRect(22, -4, 10, 8);
+  ctx.strokeStyle = '#b5f3ff';
+  ctx.beginPath();
+  ctx.arc(-31, -12, 10, 0, Math.PI * 2);
+  ctx.arc(31, -12, 10, 0, Math.PI * 2);
+  ctx.arc(-31, 12, 10, 0, Math.PI * 2);
+  ctx.arc(31, 12, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function updateSpikedMines() {
+  if (!isHelicopterLevel() || getCarpshitsDuringBoss()) return;
+  spikedMines.forEach(mine => {
+    mine.x += mine.vx * (1 + (difficultyLevel - 1) * 0.08);
+    mine.y += Math.sin(mine.bobPhase) * 0.18;
+    mine.bobPhase += mine.bobSpeed;
+    mine.spin += 0.045;
+    if (mine.x + mine.radius < -60) {
+      Object.assign(mine, createSpikedMine());
+    }
+  });
+}
+
+export function drawSpikedMines() {
+  if (!isHelicopterLevel()) return;
+  spikedMines.forEach(mine => {
+    const radius = mine.radius || 24;
+    const spikeCount = 10;
+    const bobY = mine.y + Math.sin(mine.bobPhase) * mine.bobAmplitude;
+    ctx.save();
+    ctx.translate(mine.x, bobY);
+    ctx.rotate(mine.spin);
+    ctx.fillStyle = '#20283a';
+    ctx.strokeStyle = '#d7e6ff';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < spikeCount; i++) {
+      const angle = (i / spikeCount) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(angle) * (radius - 4), Math.sin(angle) * (radius - 4));
+      ctx.lineTo(Math.cos(angle - 0.13) * (radius + 14), Math.sin(angle - 0.13) * (radius + 14));
+      ctx.lineTo(Math.cos(angle + 0.13) * (radius + 14), Math.sin(angle + 0.13) * (radius + 14));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#2c3448';
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ff3860';
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.33, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}

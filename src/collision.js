@@ -40,7 +40,7 @@ export function checkBulletLowercarpshitCollisions(bullets, carpshits, onKill) {
  * Calls onHit(carpshit) when the player collides with a carpshit.
  */
 import { getHitbox } from './player.js';
-import { getCarpshitHitbox } from './enemies/carpshits.js';
+import { getCarpshitHitbox, getSpikedMineHitbox } from './enemies/carpshits.js';
 export function checkPlayercarpshitCollisions(player, carpshits, onHit) {
   if (!player || typeof onHit !== 'function') return;
   for (let j = carpshits.length - 1; j >= 0; j--) {
@@ -57,4 +57,20 @@ export function checkPlayercarpshitCollisions(player, carpshits, onHit) {
       onHit(carpshit);
     }
   }
-} 
+}
+
+export function checkPlayerSpikedMineCollisions(player, mines, onHit) {
+  if (!player || typeof onHit !== 'function') return;
+  const { x: hx, y: hy, width: hw, height: hh } = getHitbox(player);
+  for (let j = mines.length - 1; j >= 0; j--) {
+    const mine = mines[j];
+    const { x: mx, y: my, width: mw, height: mh } = getSpikedMineHitbox(mine);
+    if (
+      hx + hw > mx && hx < mx + mw &&
+      hy + hh > my && hy < my + mh
+    ) {
+      onHit(mine);
+      mine.x = -100;
+    }
+  }
+}

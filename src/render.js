@@ -5,7 +5,7 @@ import { getCurrentLevelKey } from './state.js';
 import { showControlsScreen, drawKillCounter, drawDifficulty, drawGameOver, drawCongrats, drawRestartButton } from './ui.js';
 import { drawPlatforms, platforms } from './physics.js';
 import { deadSprite, blasterIcon, heartIcon } from './assets.js';
-import { drawCarpshits, drawLowerCarpshits, carpshits, lowerCarpshits } from './enemies/carpshits.js';
+import { drawCarpshits, drawLowerCarpshits, drawSpikedMines, carpshits, lowerCarpshits } from './enemies/carpshits.js';
 import { showDevSettings, showDifficulty, DEBUG_HITBOXES, drawDevSettings } from './devtools.js';
 import { getHitbox } from './player.js';
 import { getCarpshitHitbox } from './enemies/carpshits.js';
@@ -341,11 +341,13 @@ export function renderGame(ctx, canvas, bullets, player, restartButton, isRestar
         ctx.globalAlpha = blink ? 0.2 + 0.8 * (1 - elapsed / BLINK_OUT_DURATION) : 0.1;
         drawCarpshits(ctx);
         drawLowerCarpshits(ctx);
+        drawSpikedMines(ctx);
         ctx.globalAlpha = 1.0;
         ctx.restore();
       } else {
         drawCarpshits(ctx);
         drawLowerCarpshits(ctx);
+        drawSpikedMines(ctx);
       }
     }
 
@@ -431,6 +433,7 @@ export function renderGame(ctx, canvas, bullets, player, restartButton, isRestar
       if (getCarpshitsDuringBoss()) {
         drawCarpshits(ctx);
         drawLowerCarpshits(ctx);
+        drawSpikedMines(ctx);
       }
       // Draw boss carpets on top of boss
       projectiles.forEach(p => { if (p.type === 'boss') p.draw(ctx, DEBUG_HITBOXES); });
@@ -486,4 +489,4 @@ export function renderGame(ctx, canvas, bullets, player, restartButton, isRestar
     }
   }
   ctx.restore();
-} 
+}

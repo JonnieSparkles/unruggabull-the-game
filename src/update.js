@@ -3,8 +3,8 @@ import { keys } from './input.js';
 import { player, updatePlayerInput, getHitbox } from './player.js';
 import { platforms, handlePhysics } from './physics.js';
 import { projectiles, updateProjectiles, spawnPlayerBullet } from './projectiles/index.js';
-import { updateCarpshits as updateEnemyCarpshits, updateLowerCarpshits as updateEnemyLowerCarpshits, carpshits as enemyCarpshits, lowerCarpshits as enemyLowercarpshits } from './enemies/carpshits.js';
-import { checkBulletcarpshitCollisions, checkBulletLowercarpshitCollisions, checkPlayercarpshitCollisions } from './collision.js';
+import { updateCarpshits as updateEnemyCarpshits, updateLowerCarpshits as updateEnemyLowerCarpshits, updateSpikedMines, carpshits as enemyCarpshits, lowerCarpshits as enemyLowercarpshits, spikedMines } from './enemies/carpshits.js';
+import { checkBulletcarpshitCollisions, checkBulletLowercarpshitCollisions, checkPlayercarpshitCollisions, checkPlayerSpikedMineCollisions } from './collision.js';
 import { handleBulletKill, handlePlayerHit, handleCarpetHit } from './callbacks.js';
 import * as state from './state.js';
 import { bgMusic, garageDoorSound, garageDoorCloseSound, playLevelMusic } from './sound.js';
@@ -436,5 +436,7 @@ export function updateGame(bullets, canvas) {
     checkBulletLowercarpshitCollisions(projectiles, enemyLowercarpshits, handleBulletKill);
     checkPlayercarpshitCollisions(player, enemyCarpshits, handlePlayerHit);
     checkPlayercarpshitCollisions(player, enemyLowercarpshits, handlePlayerHit);
+    updateSpikedMines();
+    checkPlayerSpikedMineCollisions(player, spikedMines, handlePlayerHit);
   }
-} 
+}
